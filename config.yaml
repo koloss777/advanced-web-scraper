@@ -1,0 +1,210 @@
+# Advanced Web Scraper Configuration
+version: "1.0"
+
+# Core Settings
+core:
+  max_workers: 10
+  request_timeout: 30
+  max_retries: 3
+  retry_delay: 5
+  user_agent_rotation: true
+  
+# Browser Configuration
+browser:
+  type: "playwright"  # playwright, selenium, undetected_chrome
+  headless: false
+  timeout: 30
+  viewport:
+    width: 1920
+    height: 1080
+  args:
+    - "--no-sandbox"
+    - "--disable-dev-shm-usage"
+    - "--disable-blink-features=AutomationControlled"
+    - "--disable-web-security"
+
+# Proxy Configuration
+proxies:
+  enabled: true
+  rotation_strategy: "weighted"  # random, round-robin, weighted
+  max_failures: 5
+  health_check_interval: 300  # seconds
+  sources:
+    - type: "free"
+      enabled: true
+    - type: "api"
+      url: "https://your-proxy-provider.com/api"
+      auth_header: "Bearer your-token"
+    - type: "file"
+      path: "/path/to/proxy/list.txt"
+  
+# Anti-Detection Features
+anti_detection:
+  canvas_fingerprinting: true
+  webgl_spoofing: true
+  navigator_spoofing: true
+  timezone_spoofing: true
+  language_spoofing: true
+  screen_resolution_spoofing: true
+  human_behavior:
+    enabled: true
+    mouse_movements: true
+    random_scrolling: true
+    typing_delays: true
+    random_pauses: true
+
+# CAPTCHA Solving
+captcha:
+  enabled: true
+  provider: "2captcha"  # 2captcha, anticaptcha, deathbycaptcha
+  api_key: "${CAPTCHA_API_KEY}"
+  timeout: 120
+  max_attempts: 3
+  types:
+    recaptcha_v2: true
+    recaptcha_v3: true
+    hcaptcha: true
+    image_captcha: true
+
+# Cloudflare Bypass
+cloudflare:
+  enabled: true
+  methods:
+    - "browser_automation"
+    - "cloudscraper"
+    - "curl_cffi"
+  timeout: 60
+  max_attempts: 3
+
+# Rate Limiting
+rate_limiting:
+  requests_per_minute: 60
+  requests_per_second: 2
+  burst_limit: 10
+  backoff_factor: 2
+  jitter: true
+
+# Data Extraction
+extraction:
+  default_type: "auto"
+  timeout: 30
+  selectors:
+    ecommerce:
+      title: ["h1", ".product-title", "[data-testid='product-title']"]
+      price: [".price", ".product-price", "[data-testid='price']"]
+      description: [".description", ".product-description"]
+      images: [".product-images img", ".gallery img"]
+    social_media:
+      post_text: ["[data-testid='tweetText']", ".post-content"]
+      author: [".author", ".username"]
+      engagement: [".likes", ".shares", ".comments"]
+
+# Storage Configuration
+storage:
+  database:
+    enabled: true
+    url: "${DATABASE_URL}"
+    pool_size: 10
+    max_overflow: 20
+    pool_timeout: 30
+  s3:
+    enabled: false
+    bucket: "${S3_BUCKET_NAME}"
+    region: "${S3_REGION}"
+    access_key: "${S3_ACCESS_KEY}"
+    secret_key: "${S3_SECRET_KEY}"
+    upload_format: "json"
+  file:
+    enabled: false
+    directory: "./data"
+    format: "json"  # json, csv, parquet
+
+# Monitoring and Logging
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    metrics_endpoint: "/metrics"
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    file: "scraper.log"
+    max_file_size: "10MB"
+    backup_count: 5
+  sentry:
+    enabled: false
+    dsn: "${SENTRY_DSN}"
+
+# Celery Configuration
+celery:
+  broker_url: "${REDIS_URL}"
+  result_backend: "${REDIS_URL}"
+  task_serializer: "json"
+  accept_content: ["json"]
+  result_serializer: "json"
+  timezone: "UTC"
+  enable_utc: true
+  worker_prefetch_multiplier: 1
+  task_acks_late: true
+  worker_max_tasks_per_child: 1000
+  queues:
+    - name: "default"
+      routing_key: "default"
+    - name: "scraping"
+      routing_key: "scraping"
+    - name: "batch"
+      routing_key: "batch"
+    - name: "processing"
+      routing_key: "processing"
+
+# Security Settings
+security:
+  api_key_required: false
+  api_key: "${API_KEY}"
+  allowed_hosts: 
+    - "localhost"
+    - "127.0.0.1"
+  cors:
+    enabled: true
+    origins: ["*"]
+    methods: ["GET", "POST"]
+    headers: ["*"]
+
+# Feature Flags
+features:
+  batch_processing: true
+  screenshot_capture: true
+  pdf_generation: false
+  email_notifications: false
+  webhook_callbacks: false
+  real_time_processing: false
+
+# Performance Tuning
+performance:
+  max_concurrent_requests: 10
+  connection_pool_size: 100
+  dns_cache_ttl: 300
+  keep_alive_timeout: 5
+  memory_limit: "1GB"
+  cpu_limit: "2"
+
+# Site-Specific Configurations
+sites:
+  amazon:
+    selectors:
+      title: "#productTitle"
+      price: ".a-price-whole"
+      description: "#feature-bullets"
+    rate_limit: 30  # requests per minute
+    user_agent: "specific-user-agent"
+  
+  ebay:
+    selectors:
+      title: "h1#it-ttl"
+      price: ".price"
+    cloudflare_bypass: false
+    
+  instagram:
+    rate_limit: 10
+    captcha_solving: true
+    browser_required: true
