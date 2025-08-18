@@ -1,5 +1,5 @@
-# Multi-stage build for optimized production image
-FROM python:3.11-slim as base
+# Lightweight Python image without browser
+FROM python:3.11-slim AS base
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
@@ -7,46 +7,16 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Install system dependencies
+# Install only essential system dependencies
 RUN apt-get update && apt-get install -y \
     wget \
-    gnupg \
-    unzip \
     curl \
-    xvfb \
-    fonts-liberation \
-    libappindicator3-1 \
-    libasound2 \
-    libatk-bridge2.0-0 \
-    libnspr4 \
-    libnss3 \
-    libx11-xcb1 \
-    libxtst6 \
-    libxrandr2 \
-    libxss1 \
-    libgtk-3-0 \
-    libdrm2 \
-    libxcomposite1 \
-    libxdamage1 \
+    ca-certificates \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Chrome
-RUN wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/googlechrome-linux-keyring.gpg \
-    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/googlechrome-linux-keyring.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google.list \
-    && apt-get update \
-    && apt-get install -y google-chrome-stable \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install ChromeDriver
-RUN CHROMEDRIVER_VERSION=`curl -sS https://chromedriver.storage.googleapis.com/LATEST_RELEASE` && \
-    wget -O /tmp/chromedriver.zip https://chromedriver.storage.googleapis.com/$CHROMEDRIVER_VERSION/chromedriver_linux64.zip && \
-    unzip /tmp/chromedriver.zip chromedriver -d /usr/local/bin/ && \
-    rm /tmp/chromedriver.zip && \
-    chmod +x /usr/local/bin/chromedriver
-
 # Development stage
-FROM base as development
+FROM base AS development
 
 WORKDIR /app
 
@@ -56,9 +26,8 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install -r requirements.txt
 
-# Install Playwright browsers
-RUN playwright install chromium firefox webkit
-RUN playwright install-deps
+# Note: Playwright browsers will be installed at runtime or via separate command
+# This avoids Docker build issues and reduces image size
 
 # Copy application code
 COPY . .
@@ -73,7 +42,7 @@ EXPOSE 8000
 CMD ["uvicorn", "scraper.api.server:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
 # Production stage
-FROM base as production
+FROM base AS production
 
 WORKDIR /app
 
@@ -84,9 +53,8 @@ RUN groupadd -r scraper && useradd -r -g scraper scraper
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Install Playwright browsers
-RUN playwright install chromium firefox webkit
-RUN playwright install-deps
+# Note: Playwright browsers will be installed at runtime or via separate command
+# This avoids Docker build issues and reduces image size
 
 # Copy application code
 COPY --chown=scraper:scraper . .

@@ -16,42 +16,57 @@ services:
     volumes:
       - ./scraper:/app/scraper
       - ./workers:/app/workers
-    command: uvicorn scraper.api.server:app --host 0.0.0.0 --port 8000 --reload
+      - ./scripts:/app/scripts
+    command: >
+      sh -c "
+      echo '🚀 Starting Advanced Web Scraper API...' &&
+      uvicorn scraper.api.server:app --host 0.0.0.0 --port 8000 --reload
+      "
     restart: unless-stopped
 
-  worker:
-    build: .
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgresql://postgres:password@db:5432/scraper
-      - CAPTCHA_API_KEY=${CAPTCHA_API_KEY}
-      - PROXY_SOURCES=${PROXY_SOURCES}
-    depends_on:
-      - redis
-      - db
-    volumes:
-      - ./scraper:/app/scraper
-      - ./workers:/app/workers
-    command: celery -A workers.celery_app worker --loglevel=info --concurrency=4
-    restart: unless-stopped
-    deploy:
-      replicas: 2
+  # worker:
+  #   build: .
+  #   environment:
+  #     - REDIS_URL=redis://redis:6379
+  #     - DATABASE_URL=postgresql://postgres:password@db:5432/scraper
+  #     - CAPTCHA_API_KEY=${CAPTCHA_API_KEY}
+  #     - PROXY_SOURCES=${PROXY_SOURCES}
+  #   depends_on:
+  #     - redis
+  #     - db
+  #   volumes:
+  #     - ./scraper:/app/scraper
+  #     - ./workers:/app/workers
+  #     - ./scripts:/app/scripts
+  #   command: >
+  #     sh -c "
+  #     playwright install chromium firefox webkit --with-deps &&
+  #     celery -A workers.celery_app worker --loglevel=info --concurrency=4
+  #     "
+  #   restart: unless-stopped
+  #   deploy:
+  #     replicas: 2
 
-  worker-batch:
-    build: .
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgresql://postgres:password@db:5432/scraper
-      - CAPTCHA_API_KEY=${CAPTCHA_API_KEY}
-      - PROXY_SOURCES=${PROXY_SOURCES}
-    depends_on:
-      - redis
-      - db
-    volumes:
-      - ./scraper:/app/scraper
-      - ./workers:/app/workers
-    command: celery -A workers.celery_app worker --loglevel=info --concurrency=2 --queues=batch,processing
-    restart: unless-stopped
+  # worker-batch:
+  #   build: .
+  #   environment:
+  #     - REDIS_URL=redis://redis:6379
+  #     - DATABASE_URL=postgresql://postgres:password@db:5432/scraper
+  #     - CAPTCHA_API_KEY=${CAPTCHA_API_KEY}
+  #     - PROXY_SOURCES=${PROXY_SOURCES}
+  #   depends_on:
+  #     - redis
+  #     - db
+  #   volumes:
+  #     - ./scraper:/app/scraper
+  #     - ./workers:/app/workers
+  #     - ./scripts:/app/scripts
+  #   command: >
+  #     sh -c "
+  #     playwright install chromium firefox webkit --with-deps &&
+  #     celery -A workers.celery_app worker --loglevel=info --concurrency=2 --queues=batch,processing
+  #     "
+  #   restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -86,49 +101,6 @@ services:
     command: celery -A workers.celery_app flower --port=5555
     restart: unless-stopped
 
-  prometheus:
-    image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--web.enable-lifecycle'
-    restart: unless-stopped
-
-  grafana:
-    image: grafana/grafana:latest
-    ports:
-      - "3000:3000"
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
-    depends_on:
-      - prometheus
-    restart: unless-stopped
-
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
-      - ./nginx/ssl:/etc/nginx/ssl
-    depends_on:
-      - scraper
-    restart: unless-stopped
-
 volumes:
   postgres_data:
   redis_data:
-  prometheus_data:
-  grafana_data:

@@ -5,7 +5,7 @@ httpx==0.26.0
 beautifulsoup4==4.12.3
 lxml==5.1.0
 fake-useragent==1.4.0
-proxyscrape==1.0.0
+proxyscrape==0.3.0
 2captcha-python==1.2.5
 celery==5.3.4
 redis==5.0.1

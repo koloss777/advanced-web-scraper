@@ -28,9 +28,9 @@ class ScrapeRequest(BaseModel):
 
 class ScrapeResponse(BaseModel):
     success: bool
-    data: Optional[Dict[str, Any]]
-    screenshot: Optional[str]
-    error: Optional[str]
+    data: Optional[Dict[str, Any]] = None
+    screenshot: Optional[str] = None
+    error: Optional[str] = None
 
 @app.on_event("startup")
 async def startup():
